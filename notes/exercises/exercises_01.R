@@ -24,4 +24,20 @@ numeros <- data.frame(x = x,y = y)
 #Verifique se cada ponto está dentro do círculo de raio 30 (retornando TRUE) ou 
 #fora do círculo (retornando FALSE).
 
+numeros$dentro_do_circulo <- ((numeros$x)**2 + (numeros$y)**2 ) <= 900
 
+#3
+
+#a)Crie o vetor a seguir com 1 observação faltante (NA): x = 10, 20, 30, NA.
+
+vet <- c(10,20,30,NA)
+
+#b)Calcule a média do vetor e explique o resultado obtido.
+
+mean(vet)
+
+#c)Leia o help da função mean e corrija o resultado da letra b) para ser numérico.
+
+?mean
+
+mean(vet, na.rm = TRUE)
