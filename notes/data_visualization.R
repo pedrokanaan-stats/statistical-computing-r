@@ -70,3 +70,18 @@ ggplot(penguins, aes(species, body_mass_g, fill = species)) +
   guides(fill = F) + 
   
   theme_minimal()
+
+#DESAFIO
+
+pingunis_por_ilha <- penguins %>% 
+  group_by(ilha = island) %>% 
+  summarise(total = n())
+
+ggplot(pinguis_por_ilha, aes(ilha, total, fill = ilha)) +
+  geom_col(width = 0.5) +
+  guides(fill = FALSE) +
+  scale_fill_manual(values = c("pink", "black", "purple")) +
+  labs(
+    title = "Pinguins: ilha X total"
+  ) +
+  theme_light()
