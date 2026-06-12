@@ -35,3 +35,14 @@ atraso_df <- flights %>%
   group_by(carrier) %>% #Agrupa os dados
   summarise(atraso_medio_chegada = mean(arr_delay, na.rm = TRUE)) %>%  #Resume os dados
   rename(transportadora = carrier) #Renomeia colunas
+
+#DESAFIO
+
+View(flights)
+
+airports
+pontualidade_df <- flights %>% 
+  group_by(origin) %>% 
+  summarise(total_voos = n(), media_atraso_partida = mean(dep_time, na.rm = TRUE)) %>% 
+  arrange(total_voos, media_atraso_partida) %>% 
+  rename(origem = origin)
