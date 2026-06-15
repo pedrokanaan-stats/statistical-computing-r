@@ -128,3 +128,9 @@ ggplot(dados, aes(x = idade, y = salario, color = cidade)) +   # base + mapeamen
   labs(title = "Salário por Idade") +                          # rótulos
   theme_minimal() +                                            # tema
   theme(legend.position = "bottom")                            # ajuste fino
+
+# Data Import -------------------------------------------------------------
+
+#readcsv(path/url)
+
+#janitor::clean_names(data) transforma as variaveis em snake case
