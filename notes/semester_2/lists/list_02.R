@@ -26,15 +26,54 @@ Apesar de suas qualidades, o R também tem desafios. A curva de aprendizado pode
 No entanto, com prática e estudo, é possível dominar a linguagem e aproveitar todo o seu potencial."
 
 #a)
-str_count(texto, "[.!?]")
+
+str_count(texto, "\\.\\.\\.|[.?!]")
 
 #b)
-str_split(text, c(".", "?", "!", "..."))
+
+str_remove_all(texto, "[.!?\n]")
+
+#c)
+
+str_trim(unlist(str_split(texto, "\n\n")))
+
+#d)
+
+str_count(texto, str_detect(texto, str_length(texto) > 3))
 
 # 2. Carregue o banco de dados imdb.csv que contém informações sobre filmes e
 # responda os itens a seguir.
 # a) Qual é a proporção de filmes com orçamento igual ou maior do que 10 milhões?
 # b) Liste os filmes que apresentam a variável id_filme com mais de 9 caracteres?
-# c) Acrescente 1 variável CATEGÓRICA no banco de dados chamada “classificacao_nota” informando o primeiro dígito da nota_imdb.
+# c) Acrescente 1 variável CATEGÓRICA no banco de dados chamada “classificacao_nota” informando o primeiro dígito da nota_imdb.
 # d) Escolha o nome de 1 ator do elenco e retorne todos os filmes que este ator
 # atuou.
+
+
+data <- read.csv("/home/pedro/Documents/Programming/r_studies/notes/semester_2/imdb.csv")
+
+View(data)
+
+#a)
+
+data |> 
+  summarise(
+    prop = mean(orcamento > 10e6, na.rm = TRUE)
+  )
+
+#b)
+
+data |> 
+  filter(str_length(id_filme) > 9)
+
+#c)
+
+data |> 
+  mutate(
+    classificacao_nota = str_sub(nota_imdb, 1, 1)
+  )
+
+#d)
+
+data |> 
+  filter(str_detect(elenco, "Ryan Reynolds"))

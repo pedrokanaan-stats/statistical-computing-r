@@ -1,5 +1,6 @@
 library("babynames")
 library(tidyverse)
+library(stringr)
 
 data <- babynames::babynames
 
@@ -37,6 +38,7 @@ str_detect("Ola mundo", "Lorena")
 #replace
 
 str_replace("Pedro", "o", "Lorena")
+str_replace_all("Pedro e Lorena foram passear", "[aeiou]", "*")
 
 #split
 
