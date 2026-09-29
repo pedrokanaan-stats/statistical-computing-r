@@ -77,3 +77,9 @@ data |>
 
 data |> 
   filter(str_detect(elenco, "Ryan Reynolds"))
+
+
+
+
+
+
