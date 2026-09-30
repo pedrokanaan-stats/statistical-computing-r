@@ -13,6 +13,30 @@ View(data_uber)
 # d) Faça uma tabela com o preço médio da corrida e a temperatura média para cada
 # dia da semana.
 
+#a)
+
+data_uber <- data_uber |> 
+  mutate(data_hora = ymd_hms(paste(Ano,Mes,Dia,Horario)))
+
+#b)
+
+data_uber <- data_uber |> 
+  mutate(dia_semana = wday(data_hora, label = TRUE, abbr = FALSE))
+
+#c)
+
+data_uber |> 
+  group_by(dia_semana) |> 
+  summarise(n_viagens = n())
+
+#d)
+
+data_uber |> 
+  group_by(dia_semana) |> 
+  summarise(
+    preco_medio = mean(Preço, na.rm = TRUE),
+    temperatura_media = mean(Temperatura, na.rm = TRUE)
+  )
 
 # 2. Com base no banco de dados ‘uber.csv‘, responda os itens a seguir.
 # a) Faça uma tabela com a contagem de corridas para cada hora do dia.
@@ -22,4 +46,46 @@ View(data_uber)
 # e) Obtenha preço e distância média por período
 
 
+#a)
 
+data_uber |> 
+  group_by(hora_dia = hour(data_hora)) |> 
+  summarise(n_corridas = n())
+
+#b)
+
+data_uber |> 
+  group_by(hora_dia = hour(data_hora)) |> 
+  summarise(n_corridas = n()) |> 
+  ggplot(aes(x = hora_dia, y = n_corridas)) +
+  geom_col()
+
+#c)
+
+data_uber <- data_uber |> 
+  mutate(
+    hora_dia = hour(data_hora),
+    periodo = case_when(
+      hora_dia >= 6 & hora_dia < 12 ~ "Manhã",
+      hora_dia >= 12 & hora_dia < 18 ~ "Tarde",
+      hora_dia >= 18 & hora_dia < 24 ~ "Noite",
+      TRUE ~ "Madrugada"
+    )
+  )
+
+#d)
+
+data_uber |> 
+  group_by(periodo) |> 
+  summarise(contagem = n()) |> 
+  ggplot(aes(periodo, contagem, fill = periodo)) +
+  geom_col()
+
+#e)
+
+data_uber |> 
+  group_by(periodo) |> 
+  summarise(
+    preco_medio = mean(Preço, na.rm = TRUE),
+    dist_media = mean(Distância, na.rm = TRUE)
+  )
