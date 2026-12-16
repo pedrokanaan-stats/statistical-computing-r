@@ -1,0 +1,437 @@
+## {.unnumbered}
+
+::: {style="display: flex; justify-content: center; align-items: center; height: 620px; font-weight: bold; font-size: 64px;"}
+Composição, animação e lote
+:::
+
+```{r}
+#| include: false
+library(magick)
+
+caminho <- "imagens_animacao"
+
+# procura o arquivo pelo nome, sem precisar saber a extensão
+achar <- function(nome) {
+  list.files(caminho, pattern = paste0("^", nome, "\\."), full.names = TRUE)[1]
+}
+
+# padroniza o tamanho sem distorcer (completa com fundo branco)
+padronizar <- function(img, tamanho) {
+  img |>
+    image_resize(tamanho) |>
+    image_extent(tamanho, gravity = "center", color = "white")
+}
+
+vasco1898 <- image_read(achar("vasco1898")) |> padronizar("500x400")
+vasco1903 <- image_read(achar("vasco1903")) |> padronizar("500x400")
+vasco1920 <- image_read(achar("vasco1920")) |> padronizar("500x400")
+vasco2021 <- image_read(achar("vasco2021")) |> padronizar("500x400")
+
+tornado  <- image_read(achar("tornado"))  |> padronizar("300x300")
+leonhart <- image_read(achar("leonhart")) |> padronizar("300x300")
+bonzini  <- image_read(achar("bonzini"))  |> padronizar("300x300")
+fireball <- image_read(achar("fireball")) |> padronizar("300x300")
+
+grafico1 <- image_read(achar("grafico1")) |> padronizar("300x300")
+grafico2 <- image_read(achar("grafico2")) |> padronizar("300x300")
+logounb  <- image_read(achar("logounb"))
+
+```
+
+## Roteiro
+
+\
+
+:::: {.columns}
+
+::: {.column width="46%"}
+
+**O que será visto**
+
+* Sobrepor imagens e logotipos em lote
+* Composição em grades 2D
+* Transições e animações GIF
+* Imagem como dados na Estatística
+* Simulação de Monte Carlo
+
+:::
+
+::: {.column width="6%"}
+:::
+
+::: {.column width="48%"}
+
+**Funções abordadas:**
+
+* **`image_composite()`**
+* **`image_montage()`**
+* **`image_morph()`**
+* **`image_animate()`**
+* **`image_data()`**
+* **`image_quantize()`**
+* **`image_graph()`**
+
+:::
+
+::::
+
+## `image_composite()`
+
+\
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_composite(
+  image,                # Imagem base (fundo)
+  composite_image,      # Imagem secundária que vai por cima (selo/logo)
+  operator = "over",    # Modo de mistura ("over", "blend", "multiply", "screen")
+  offset = "+0+0",      # Deslocamento fino em pixels a partir da âncora
+  gravity = "northwest", # Ponto de ancoragem ("center", "southeast", etc.)
+  compose_args = ""       # Argumentos extras para operadores específicos (ex: "50" para opacidade)
+)
+
+```
+
+\
+
+* **Como o R interpreta:** Mantém as dimensões da imagem base (`image`) e projeta `composite_image` por cima, respeitando transparência.
+
+## `image_composite()`
+
+Como `lote` tem tamanho 2 e `selo` tem tamanho 1, o R faz reciclagem automática e aplica o selo nas duas imagens juntas em C++.
+
+\
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+#| results: hold
+
+lote <- c(grafico1, grafico2)
+selo <- image_resize(logounb, "70x70")
+
+lote_com_selo <- image_composite(
+  image = lote,
+  composite_image = selo,
+  gravity = "southeast",
+  offset = "+10+10"
+)
+length(lote_com_selo)
+
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%" .alinhar-dir}
+
+```{r}
+#| echo: false
+#| eval: true
+
+image_append(lote_com_selo)
+
+```
+
+:::
+
+::::
+
+## `image_montage()`
+
+\
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_montage(
+  image,              # Vetor magick-image com 2 ou mais imagens
+  geometry = NULL,    # Tamanho e espaçamento entre quadros (ex: "+15+15")
+  tile = NULL,        # Formato da grade "ColunasxLinhas" (ex: "2x2")
+  gravity = "center", # Alinhamento dentro de cada célula da grade
+  bg = "white",       # Cor de fundo por trás das imagens
+  shadow = FALSE      # Se TRUE, projeta sombra atrás de cada quadro
+)
+
+```
+
+\
+
+* **Diferença para o `image_append()`:** Enquanto o `append` cola imagens em linha reta (1D), o `montage` organiza painéis em grades 2D com margem e sombra.
+
+## `image_montage()`
+
+O `image_montage()` colapsa um vetor de várias imagens em um único objeto (`length() == 1`).
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+#| results: hold
+
+grade <- c(tornado, leonhart, bonzini, fireball) |> 
+  image_montage(
+    tile = "2x2",
+    geometry = "+15+15",
+    bg = "#e9ecef",
+    shadow = TRUE
+  )
+
+length(grade)
+
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%" .alinhar-dir}
+
+```{r}
+#| echo: false
+#| eval: true
+
+grade |> image_scale("420")
+
+```
+
+:::
+
+::::
+
+## `image_morph()` e `image_animate()`
+
+\
+
+```{r}
+#| echo: true
+#| eval: false
+
+# Gera quadros intermediários interpolando cores e formas
+image_morph(image, frames = 8)
+
+# Transforma um vetor de quadros em GIF animado
+image_animate(
+  image,                  # Vetor magick-image com os quadros da animação
+  fps = 5,               # Quadros por segundo (precisa ser divisor de 100)
+  loop = 0,               # Número de repetições (0 = loop infinito)
+  dispose = "background", # Limpeza do quadro anterior
+  optimize = FALSE        # Comprime o GIF reaproveitando pixels iguais
+)
+
+```
+
+\
+
+* O `image_morph()` cria quadros intermediários entre duas imagens, e o `image_animate()` junta os quadros em um GIF.
+* O `fps` controla a velocidade da animação e `loop = 0` faz o GIF repetir para sempre.
+
+## `image_animate()`
+
+Cada foto vira um quadro do GIF. Com `fps = 1`, todas ficam o mesmo tempo na tela, em loop infinito.
+
+\
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+#| results: hold
+
+fotos <- c(vasco1898, vasco1903, vasco1920, vasco2021)
+length(fotos)
+
+gif <- image_animate(
+  fotos,
+  fps = 1,
+  loop = 0
+)
+
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%" .alinhar-dir}
+
+```{r}
+#| echo: false
+#| eval: true
+
+gif
+
+```
+
+:::
+
+::::
+
+## `image_data()` e `image_quantize()`
+
+Para a Estatística, uma imagem é um array numérico tridimensional (`Canais RGB × Largura × Altura`), permitindo extrair medidas descritivas ou clusterizar cores.
+
+\
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+#| results: hold
+
+pixels_raw <- image_data(logo, "rgb")
+dim(pixels_raw)
+
+# Média (0 a 255) por canal RGB
+apply(pixels_raw, 1, \(c) mean(as.integer(c)))
+
+# Clusteriza nas 4 cores principais
+logo_cluster <- image_quantize(logo, max = 4)
+
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%" .alinhar-dir}
+
+```{r}
+#| echo: false
+#| eval: true
+
+image_append(c(logo, logo_cluster))
+
+```
+
+:::
+
+::::
+
+## `image_graph()`
+
+\
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_graph(
+  width = 800,  # Largura da tela em pixels
+  height = 600, # Altura da tela em pixels
+  bg = "white", # Cor de fundo ("white" ou "transparent")
+  pointsize = 12,  # Tamanho base da fonte dos textos do gráfico
+  res = 72,      # Resolução em DPI
+  clip = TRUE,     # Recorta elementos que ultrapassarem as bordas da área de plotagem
+  antialias = TRUE # Suaviza serrilhados em linhas diagonais e textos
+)
+
+```
+
+\
+
+* **Como o R interpreta:** Abre um dispositivo gráfico na memória, cada gráfico plotado via `lapply()` vira automaticamente um quadro (*frame*) de um vetor `magick-image`.
+
+## Aplicação: Monte Carlo com `image_graph()`
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+Sorteamos N dardos no quadrado 
+[-1, 1] x [-1, 1] (área 4) contra a circunferência inscrita x² + y² ≤ 1 (área π).
+
+```{r}
+#| echo: true
+#| eval: false
+
+telas <- image_graph(
+  width = 480,
+  height = 500,
+  res = 96
+)
+
+invisible(lapply(etapas, function(n) {
+  # Plota quadrado, círculo e contadores
+}))
+invisible(dev.off())
+
+image_animate(telas, fps = 0.5, loop = 0)
+
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%" .alinhar-dir}
+
+```{r}
+#| echo: false
+#| eval: true
+
+set.seed(42)
+n_max <- 3000
+x <- runif(n_max, min = -1, max = 1)
+y <- runif(n_max, min = -1, max = 1)
+no_circulo <- (x^2 + y^2) <= 1
+etapas <- c(25, 100, 300, 800, 1500, 3000)
+theta <- seq(0, 2 * pi, length.out = 300)
+
+telas <- image_graph(width = 480, height = 500, res = 96)
+invisible(lapply(etapas, function(n) {
+  dentro <- no_circulo[1:n]
+  n_circulo <- sum(dentro)
+  n_so_quadrado <- n - n_circulo
+  pi_estimado <- 4 * (n_circulo / n)
+  
+  par(pty = "s", mar = c(4.2, 1.5, 2.5, 1.5))
+  plot(
+    x[1:n], y[1:n], xlim = c(-1, 1), ylim = c(-1, 1),
+    xaxs = "i", yaxs = "i", pch = 19, cex = 0.65,
+    col = ifelse(dentro, "#2563eb", "#ef4444"),
+    axes = FALSE, xlab = "", ylab = "",
+    main = paste0("Simulação de Monte Carlo — ", n, " dardos")
+  )
+  box(lwd = 2, col = "#111827")
+  lines(cos(theta), sin(theta), lwd = 2, col = "#111827")
+  mtext(
+    paste0("No círculo: ", n_circulo, "  |  Só no quadrado: ", n_so_quadrado),
+    side = 1, line = 1.2, cex = 0.88, font = 2
+  )
+  mtext(
+    paste0("pi estimado = 4 × (", n_circulo, " / ", n, ") = ", sprintf("%.4f", pi_estimado)),
+    side = 1, line = 2.6, cex = 0.92, font = 2, col = "#1d4ed8"
+  )
+}))
+invisible(dev.off())
+
+image_animate(telas, fps = 0.5, loop = 0)
+
+```
+
+:::
+
+::::

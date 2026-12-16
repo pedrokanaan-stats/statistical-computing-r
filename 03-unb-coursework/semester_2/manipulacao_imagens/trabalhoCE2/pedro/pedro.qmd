@@ -1,0 +1,452 @@
+---
+
+::: {style="display: flex; justify-content: center; align-items: center; height: 620px; font-weight: bold; font-size: 64px;"}
+Introdução, leitura e inspeção
+:::
+
+## Roteiro
+
+\
+
+:::: {.columns}
+
+::: {.column width="46%"}
+
+**O que veremos**
+
+- Pacote Magick: visão geral e utilidade
+- Instalação do pacote e leitura de imagens
+- Inspeção de metadados
+- Salvar e converter imagens
+- Trabalhando com múltiplas imagens
+
+:::
+
+::: {.column width="6%"}
+:::
+
+::: {.column width="48%"}
+
+**Funções abordadas**
+
+- **`magick_config()`**: Panorama geral do pacote
+- **`image_read()`**: Leitura de imagens
+- **`image_info()`**: Metadados de uma imagem
+- **`image_write()`**: Salvando uma imagem
+- **`image_convert()`**: Convertendo propriedades de uma imagem
+
+:::
+
+::::
+
+## Pacote Magick: visão geral e utilidade
+
+\
+
+O pacote Magick é a ferramenta utilizada para o tratamento e manipulação de imagens, vídeos e gifs. Ele é baseado na biblioteca ImageMagick, a qual funciona como a interface em R para que seja possível o processamento de imagens, conectando o código R às bibliotecas nativas via Rcpp (biblioteca do R que integra o C++ ao processador do R).
+
+\
+
+**Onde isso é usado na prática (IBGE, IPEDF, IPEA):**
+
+\
+
+- **Geoprocessamento:** Padronizar imagens de satélite e mapas territoriais em lote.
+- **Acervos e OCR:** Limpar documentos e PDFs antigos para extração de dados.
+- **Publicações:** Ajustar DPI e bordas de centenas de gráficos para boletins oficiais.
+
+## Instalação e leitura de imagens
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: false
+
+install.packages("magick")
+```
+
+```{r}
+#| echo: true
+#| eval: true
+
+library(magick)
+str(magick_config())
+```
+
+:::
+
+::: {.column width="6%"}
+:::
+
+::: {.column width="46%"}
+
+**O que o `magick_config()` verifica?**
+
+- **Diagnóstico:** Confirma se o R se conectou ao ImageMagick do sistema.
+- **Formatos:** Quais formatos estão disponíveis para manipulação.
+- **Fontes (`fontconfig`):** Garante suporte para inserir textos nas imagens depois.
+- **Performance (`threads`):** Indica os núcleos do processador disponíveis.
+
+:::
+
+::::
+
+## **`image_read()`**
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_read(
+  path,           # Caminho do arquivo, URL ("https://...") ou vetor raw (bytes)
+  density = NULL, # Resolução em DPI para formatos vetoriais (ex: "300x300" ou 300)
+  depth = NULL,   # Profundidade de bits de cor (ex: 8 ou 16)
+  strip = FALSE,  # Se TRUE, apaga metadados extras (EXIF, câmera, GPS) na leitura
+  coalesce = TRUE # Em GIFs animados, reconstrói cada quadro completo para evitar bugs visuais
+)
+```
+
+\
+
+**Variações da função**
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_read       # Lê imagens baseadas em pixels (png, jpeg, webp, gif, tiff)
+image_read_svg   # Converte desenhos matematicos em pixels
+image_read_pdf   # Transforma cada página de PDF em um quadro (frame) dentro de um vetor de imagens
+image_read_video # Extrai quadros de um vídeo para um vetor de imagens (.mp4, .avi, .mov)
+```
+
+\
+
+**Como o R enxerga uma imagem?**
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+#| results: hold
+
+pikachu <- image_read("imagens_leitura/pikachu.webp")
+class(pikachu)
+typeof(pikachu)
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%" .alinhar-dir}
+
+```{r}
+#| echo: false
+#| eval: true
+
+pikachu |> image_resize("400")
+```
+
+:::
+
+::::
+
+## Inspeção de metadados
+
+\
+
+```{r}
+#| echo: true
+#| eval: true
+
+image_info(pikachu)
+```
+
+\
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+**O que observar nessa tabela?**
+
+- **`colorspace`:** Modelo de cores (`sRGB` para telas, `CMYK` para gráficas).
+- **`matte`:** Indica se há canal de transparência (`TRUE`/`FALSE`).
+- **`filesize` & `density`:** Peso em bytes e resolução em DPI (`72x72`).
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%"}
+
+**Por que isso importa na prática?**
+
+- **Padronização:** Checar dimensões antes de rodar modelos em lote.
+- **Economia de tokens (LLMs):** Extrai metadados em texto puro, evitando o envio desnecessário de imagens pesadas para LLMs.
+
+:::
+
+::::
+
+
+## Salvar e converter imagens
+
+\
+
+**`image_write()`**
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_write(
+  image,                  # O objeto imagem do R (ex: img)
+  path = NULL,            # Caminho + nome do arquivo final (ex: "sua_pasta/saida.png")
+  format = NULL,          # Formato desejado (se omitido, ele descobre pela extensão do 'path')
+  quality = NULL,         # Qualidade/compressão de 0 a 100 (muito usado em JPEG e WEBP)
+  depth = NULL,           # Profundidade de bits de cor (ex: 8 ou 16)
+  density = NULL,         # Altera o metadado de DPI (ex: "300x300")
+  flatten = FALSE         # Achata camadas/transparência em um fundo sólido se TRUE
+)
+```
+
+\
+
+**`image_convert()`**
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_convert(
+  image,             # Objeto magick-image carregado no R (obrigatório)
+  format = NULL,     # Novo formato: "png", "jpeg", "webp", "gif", "tiff", etc.
+  type = NULL,       # Modo de cor/renderização: "grayscale", "truecolor", "bilevel", "palette", etc.
+  colorspace = NULL, # Espaço de cores: "sRGB", "Gray", "CMYK", "HSL", "Lab", etc.
+  depth = NULL,      # Profundidade de bits por canal de cor (geralmente 8 ou 16)
+  antialias = NULL,  # Suavização de bordas serrilhadas (TRUE ou FALSE)
+  matte = NULL       # Ativa (TRUE) ou desativa (FALSE) o canal alfa (transparência)
+)
+```
+
+## Exemplos
+
+\
+
+**Mudando o formato: de webp para jpeg**
+```{r}
+#| echo: true
+#| eval: true
+#| output-location: column
+
+pikachu_jpeg <- image_convert(pikachu, format = "jpeg")
+
+image_info(pikachu_jpeg)
+
+```
+
+\
+
+**Mudando o colorspace (padrão de gráfica CMYK)**
+
+:::: {.columns .linha-centralizada}
+
+::: {.column width="42%"}
+
+```{r}
+#| echo: true
+#| eval: false
+
+pikachu_cmyk <- image_convert(
+  pikachu, 
+  colorspace = "CMYK"
+)
+image_info(pikachu_cmyk)[, 1:4]
+```
+
+:::
+
+::: {.column width="22%" .centro-col}
+
+```{r}
+#| echo: false
+#| eval: true
+
+pikachu_cmyk <- image_convert(pikachu, colorspace = "CMYK")
+pikachu_cmyk |> image_resize("150")
+```
+
+:::
+
+::: {.column width="36%"}
+
+```{r}
+#| echo: false
+#| eval: true
+
+image_info(pikachu_cmyk)[, 1:4]
+```
+
+:::
+
+::::
+  
+\
+
+**Mudando a renderização**
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+
+pikachu_escala_cinza <- image_convert(
+  pikachu, 
+  type = "grayscale"
+)
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%" .alinhar-dir}
+
+```{r}
+#| echo: false
+#| eval: true
+
+pikachu_escala_cinza |> image_resize("320")
+```
+
+:::
+
+::::
+
+
+## Manipulando múltiplas imagens
+
+\
+
+:::: {.columns}
+
+::: {.column width="54%"}
+
+**Vetor de imagens**
+
+```{r}
+#| echo: true
+#| eval: true
+
+bulbasaur <- image_read("imagens_leitura/bulbasaur.jpeg")
+charmander <- image_read("imagens_leitura/charmander.png")
+squirtle <- image_read("imagens_leitura/squirtle.webp")
+
+iniciais <- c(bulbasaur, charmander, squirtle)
+```
+
+<div style="height: 35px;"></div>
+
+\
+
+**Metadados**
+```{r}
+#| echo: true
+#| eval: true
+
+image_info(iniciais)
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="42%" .centro-col}
+
+```{r}
+#| echo: false
+#| eval: true
+
+bulbasaur |> image_resize("x400")
+```
+
+<div style="height: 12px;"></div>
+
+```{r}
+#| echo: false
+#| eval: true
+
+charmander |> image_resize("x400")
+```
+
+<div style="height: 12px;"></div>
+
+```{r}
+#| echo: false
+#| eval: true
+
+squirtle |> image_resize("x400")
+```
+
+:::
+
+::::
+
+## **`image_convert()`** com várias imagens
+
+\
+
+**Padronizando os iniciais de uma só vez**
+```{r}
+#| echo: true
+#| eval: true
+
+iniciais_padrao <- image_convert(
+  iniciais, 
+  format = "png", 
+  type = "grayscale", 
+  depth = 8
+)
+```
+
+<div style="height: 15px;"></div>
+
+```{r}
+#| echo: true
+#| eval: true
+
+image_info(iniciais_padrao)
+```
+
+<div style="height: 15px;"></div>
+
+::: {.centro-col}
+
+```{r}
+#| echo: false
+#| eval: true
+#| out-width: "75%"
+
+iniciais_padrao |> 
+  image_trim() |> 
+  image_scale("x350") |> 
+  image_extent("420x360", color = "#f5f5f5") |>
+  image_append()
+```
+
+:::

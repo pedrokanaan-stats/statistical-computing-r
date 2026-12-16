@@ -1,0 +1,501 @@
+---
+
+::: {style="display: flex; justify-content: center; align-items: center; height: 620px; font-weight: bold; font-size: 64px;"}
+Transformações geométricas
+:::
+
+## Roteiro
+
+\
+
+:::: {.columns}
+
+::: {.column width="46%"}
+
+**O que veremos:**
+
+- Como editar imagens, cortar fotos e mudar escala
+- Como o R interpreta a imagem
+- Utilidades práticas do pacote `magick`
+
+:::
+
+::: {.column width="6%"}
+:::
+
+::: {.column width="48%"}
+
+**Funções abordadas:**
+
+- **`image_crop()`** e **`image_trim()`**: cortar e aparar bordas
+- **`image_resize()`**: redimensionar a imagem
+- **`image_rotate()`** e **`image_flip()`**: girar e espelhar
+- **`image_border()`**: adicionar moldura sólida
+
+:::
+
+::::
+
+## Geometria
+
+- Forma largura x altura (width x height)
+
+- Vista através de pixels
+
+- L x A + x + y ——–> x = para direita; y =para baixo
+
+- L x A - x - y ——–> -x = para esquerda; -y = para cima
+
+```{r}
+#| echo: true
+#| eval: false
+#| 
+#1°: Deslocar para direita e para baixo
+"200x300+40+30"
+
+#2°: Deslocar para esquerda e para cima
+"200x300-40-30"
+```
+
+
+## Interpretação da imagem
+
+\
+
+- Conexão com o ImageMagick e ponteiro externo com o software
+
+- **`image_crop()`** —> sub grade retangular de coordenadas (x,y); descarta o que está fora;
+
+$$\text{nova altura} = \text{altura atual} \times \left(\frac{\text{largura desejada}}{\text{largura atual}}\right)$$
+
+- Cálculo acima usado no **`image_scale()`**!
+
+## **`image_crop()`**
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_crop(
+  image,           # Objeto magick-image a ser recortado
+  geometry = NULL, # String de dimensão e deslocamento: "LarguraxAltura+x+y" (ex: "200x300+40+30")
+  gravity = NULL,  # Ponto de ancoragem do corte (ex: "Center", "NorthWest", "SouthEast")
+  repage = TRUE    # Se TRUE, redefine o canvas virtual da imagem após o corte (recomendado)
+)
+```
+
+<div style="height: 15px;"></div>
+
+```{r}
+#| echo: true
+#| eval: true
+
+library(magick)
+imagem_vasco <- image_read("imagens_transformacoes/vasco.jpg")
+
+imagem_vasco_direita_baixo <- image_crop(imagem_vasco, "300x200+40+30")
+imagem_vasco_esquerda_cima <- image_crop(imagem_vasco, "300x200-40-30")
+```
+
+<div style="height: 15px;"></div>
+
+::: {.centro-col}
+
+\
+
+```{r}
+#| echo: false
+#| eval: true
+
+c(imagem_vasco, imagem_vasco_direita_baixo, imagem_vasco_esquerda_cima) |> 
+  image_scale("x500") |> 
+  image_border(color = "#f5f5f5", geometry = "18x0") |> 
+  image_append()
+```
+
+:::
+
+
+## **Argumento `gravity`**
+
+- **`gravity`**: sem preocupação com sinais!
+
+- "Para onde irei caminhar?"
+
+- Também pode ser usado em outras funções como o **`image_annotate()`**!
+
+```{r}
+#| echo: true
+#| eval: true
+#gravity <- c('SouthEast', 'SouthWest','NorthEast','NorthWest', 'Center')
+image_crop(imagem_vasco, "300x200+40+30", gravity = "SouthEast")
+```
+
+## **`image_trim()`**
+
+\
+
+- Também corta, mas somente as bordas;
+- "Apara", "faz o acabamento" da imagem;
+- Vem do inglês *"trim"*, que significa "aparar".
+
+\
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_trim(
+  image, # Objeto magick-image cujas bordas serão aparadas
+  fuzz = 0 # Tolerância de variação de cor (0 = corta apenas pixels de cor idêntica à borda)
+)
+```
+
+
+## **`image_trim()`**
+
+\
+
+```{r}
+#| echo: true
+#| eval: true
+
+bola3 <- image_read("imagens_transformacoes/foto_teste_2.png")
+bola3_aparada <- image_trim(bola3, fuzz = -10)
+```
+
+\
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+#| results: hold
+
+bola3
+image_info(bola3)
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+#| results: hold
+
+bola3_aparada
+image_info(bola3_aparada)
+```
+
+:::
+
+::::
+
+
+## **`image_resize()`**
+
+\
+
+- Redimensiona a imagem;
+
+- Utiliza filtros, preservando a qualidade da imagem;
+
+- Bom para otimização de relatórios.
+
+\
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_resize(
+  image, # Objeto magick-image a ser redimensionado          
+  geometry = NULL, # Nova dimensão em pixels (ex: "300" largura, "x200" altura ou "300x200!")
+  filter = NULL # Filtro de reamostragem para manter nitidez (ex: "Catrom", "Lanczos", "Triangle")
+)
+```
+
+## **`image_resize()`**
+
+\
+
+```{r}
+#| echo: true
+#| eval: true
+girassol = image_read("imagens_transformacoes/girassol.jpg")
+catrom2 = girassol %>% image_resize("100", "catrom") %>% image_resize("500", "catrom")
+normal = girassol %>% image_scale("100") %>% image_scale("500")
+```
+
+\
+
+:::: {.columns}
+
+::: {.column width="31%"}
+
+```{r}
+#| echo: true
+#| eval: true
+
+girassol
+```
+
+:::
+
+::: {.column width="3.5%"}
+:::
+
+::: {.column width="31%"}
+
+```{r}
+#| echo: true
+#| eval: true
+
+catrom2
+```
+
+:::
+
+::: {.column width="3.5%"}
+:::
+
+::: {.column width="31%"}
+
+```{r}
+#| echo: true
+#| eval: true
+
+normal
+```
+
+:::
+
+::::
+
+## **`image_rotate()`**
+
+\
+
+- Rotaciona a imagem no ângulo desejado;
+
+- Útil para quando recebemos as imagens em outro ângulo;
+
+- SIGAA
+
+\
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_rotate(
+  image, # Objeto magick-image a ser rotacionado (obrigatório)
+  degrees # Ângulo de rotação em graus no sentido horário (ex: 90, 180, -45; obrigatório)
+)
+```
+
+## **`image_rotate()`**
+
+\
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+cr7_invertido <- image_read("imagens_transformacoes/cr7.jpg")
+cr7_invertido
+image_info(cr7_invertido)
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+
+cr7_correto <- image_rotate(cr7_invertido, 90)
+cr7_correto
+image_info(cr7_correto)
+```
+
+:::
+  
+::::
+  
+## **`image_flip()`** 
+
+- Dá uma visão espelhada da imagem de cabeça para baixo;
+
+- Semelhante ao image_rotate() quando "graus = 180";
+
+- image_flip(imagem)
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+
+```{r}
+#| echo: true
+#| eval: true
+#salvando imagem
+emoji = image_read("imagens_transformacoes/emoji.jpg")
+emoji
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+#aplicando o image_flip()
+emoji_flip = image_flip(emoji)
+emoji_flip
+```
+
+:::
+  
+::::
+
+## **`image_border()`** 
+
+- Para acrescentar bordas a uma imagem
+
+- Útil para fazer comparações de duas fotos;
+
+- Molduras para fotos;
+ 
+- Útil para a utilização do **`image_annotate()`**.
+
+\
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_border(
+  image,             # Objeto magick-image que receberá a moldura
+  color = "white",   # Cor da borda: nome em inglês ("black", "red") ou código hex ("#f5f5f5")
+  geometry = "10x10",# Espessura em pixels: "LarguraxAltura" (ex: "20x0" só nas laterais)
+  operator = "copy"  # Modo de composição da borda sobre a imagem (padrão "copy" sobrepõe sólido)
+)
+```
+
+
+## **`image_border()`**
+
+\
+
+:::: {.columns .linha-centralizada}
+
+::: {.column width="52%"}
+
+```{r}
+#| echo: true
+#| eval: true
+
+# Sem borda
+cerrado_antes <- image_read(
+  "imagens_transformacoes/cerrado_antes.png"
+)
+cerrado_depois <- image_read(
+  "imagens_transformacoes/cerrado_depois.png"
+)
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="44%" .centro-col}
+
+\
+
+```{r}
+#| echo: false
+#| eval: true
+
+c(cerrado_antes, cerrado_depois) |> 
+  image_scale("x400") |> 
+  image_border(color = "#f5f5f5", geometry = "12x0") |> 
+  image_append()
+```
+
+:::
+
+::::
+
+<div style="height: 20px;"></div>
+
+:::: {.columns .linha-centralizada}
+
+::: {.column width="52%"}
+
+```{r}
+#| echo: true
+#| eval: true
+
+# Com borda preta de 7x7 pixels
+cerr_antes_borda <- image_border(
+  cerrado_antes, color = "black", geometry = "7x7"
+)
+cerr_depois_borda <- image_border(
+  cerrado_depois, color = "black", geometry = "7x7"
+)
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="44%" .centro-col}
+
+```{r}
+#| echo: false
+#| eval: true
+
+c(cerr_antes_borda, cerr_depois_borda) |> 
+  image_scale("x400") |> 
+  image_border(color = "#f5f5f5", geometry = "12x0") |> 
+  image_append()
+```
+
+:::
+
+::::
+
+
+## **`image_border()`** 
+
+Imagem do cerrado antes e depois do desmatamento. 2000 vs 2024. Tirada pelo satélite Harmonized Landstat e Sentinel-2. 
+
+```{r}
+#| echo: true
+#| eval: true
+
+#com a borda
+image_scale(image_append(c(cerr_antes_borda, cerr_depois_borda)))
+```

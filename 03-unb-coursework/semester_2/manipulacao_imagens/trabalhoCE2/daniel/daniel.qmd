@@ -1,0 +1,392 @@
+## {.unnumbered}
+
+::: {style="display: flex; justify-content: center; align-items: center; height: 620px; font-weight: bold; font-size: 64px;"}
+Estética, filtros e anotações
+:::
+
+```{r}
+#| include: false
+library(magick)
+if (!exists("imagem")) imagem <- logo
+
+```
+
+## Roteiro
+
+\
+
+:::: {.columns}
+
+::: {.column width="46%"}
+
+**Conteúdos abordados**
+
+* Ajustes de iluminação e cores;
+* Aplicação de filtros e efeitos visuais;
+* Inserção de textos e marcas-d'água;
+* Organização de transformações utilizando o operador pipe (`|>`).
+
+:::
+
+::: {.column width="6%"}
+:::
+
+::: {.column width="48%"}
+
+**Funções abordadas:**
+
+* Encadeamento de operações: utilização do operador pipe (`|>`).
+* Luz e cor: ajustes com `image_modulate()`.
+* Filtros: aplicação de `image_blur()`, `image_charcoal()` e `image_negate()`.
+* Textos e marcas-d'água: utilização de `image_annotate()`, com os parâmetros `gravity` e `location`.
+
+:::
+
+::::
+
+## Encadeamento em sequência com pipe (|>)
+
+\
+
+* Organizar o código em etapas.
+* Permite combinar diferentes funções.
+* Facilita a leitura e compreensão.
+
+\
+
+```{r}
+#| echo: true
+#| eval: false
+
+imagem_final <- imagem |>
+  image_modulate(
+    brightness = 200,
+    saturation = 150,
+    hue = 100
+  ) |>
+  image_blur(
+    radius = 3,
+    sigma = 2
+  )
+
+```
+
+## `image_modulate()`
+
+\
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_modulate(
+  image,            # Objeto magick-image a ser ajustado
+  brightness = 100, # Brilho em porcentagem (100 = original; < 100 escurece, > 100 clareia)
+  saturation = 100, # Saturação em porcentagem (100 = original; 0 = preto e branco, > 100 cores vivas)
+  hue = 100         # Rotação de matiz/cor (100 = original; altera o espectro de cores de 0 a 200)
+)
+
+```
+
+\
+
+**Representação visual:**
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+Imagem original.
+
+```{r}
+#| echo: false
+#| eval: true
+
+imagem |> image_scale("x300")
+
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%" .alinhar-dir}
+
+Imagem com brilho.
+
+```{r}
+#| echo: false
+#| eval: true
+
+image_modulate(imagem, brightness = 150) |> image_scale("x300")
+
+```
+
+:::
+
+::::
+
+## `image_blur()`
+
+\
+
+```{r}
+#| echo: true
+#| eval: false
+
+image_blur(
+  image,      # Objeto magick-image a ser desfocado
+  radius = 1, # Raio da área de desfoque em pixels (0 = calculado automaticamente pelo sigma)
+  sigma = 0.5 # Intensidade/força do desfoque gaussiano (quanto maior, mais embaçado fica)
+)
+
+```
+
+\
+
+* Aplica um efeito de desfoque na imagem e reduz a nitidez dos detalhes.
+* **Parâmetros `radius` e `sigma`:** permitem controlar a intensidade e as características do desfoque.
+
+## `image_blur()`
+
+\
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+
+imagem_desfocada <- image_blur(
+  imagem,
+  radius = 200,
+  sigma = 100
+)
+
+```
+
+Imagem original.
+
+```{r}
+#| echo: false
+#| eval: true
+
+imagem |> image_scale("x300")
+
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%" .alinhar-dir}
+
+Imagem modificada com `image_blur()`.
+
+```{r}
+#| echo: false
+#| eval: true
+
+imagem_desfocada |> image_scale("x300")
+
+```
+
+:::
+
+::::
+
+## `image_charcoal()`
+
+\
+
+A função `image_charcoal()` aplica um efeito artístico que transforma a fotografia em uma imagem semelhante a um desenho feito com carvão ou lápis.
+
+\
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+
+imagem_carvao <- image_charcoal(
+  imagem,
+  radius = 2,
+  sigma = 1
+)
+
+```
+
+Imagem original.
+
+```{r}
+#| echo: false
+#| eval: true
+
+imagem |> image_scale("x300")
+
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%" .alinhar-dir}
+
+Imagem modificada com `image_charcoal()`.
+
+```{r}
+#| echo: false
+#| eval: true
+
+imagem_carvao |> image_scale("x300")
+
+```
+
+:::
+
+::::
+
+## `image_negate()`
+
+\
+
+A função `image_negate()` inverte as cores de uma imagem, criando um efeito semelhante ao negativo de uma fotografia:
+
+* Branco passa a ser preto;
+* Vermelho passa a ter aparência ciano;
+* Azul passa a ter aparência amarela;
+* Áreas claras podem ficar escuras e vice-versa.
+
+## `image_negate()`
+
+\
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+```{r}
+#| echo: true
+#| eval: true
+
+imagem_negativa <- image_negate(imagem)
+
+```
+
+* Altera as tonalidades claras e escuras.
+* Produz uma nova aparência visual sem alterar o conteúdo principal da imagem.
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%" .alinhar-dir}
+
+Imagem modificada com `image_negate()`.
+
+```{r}
+#| echo: false
+#| eval: true
+
+imagem_negativa |> image_scale("x300")
+
+```
+
+:::
+
+::::
+
+## `image_annotate()`
+
+\
+
+A função `image_annotate()` permite inserir textos diretamente em uma imagem, possibilitando adicionar títulos, legendas, identificações e marcas-d'água.
+
+\
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+**Principais características:**
+
+* Adicionar textos diretamente nas imagens;
+* Permite personalizar a cor e o tamanho da fonte;
+* Permite definir o posicionamento do texto;
+* Pode ser utilizada para inserir marcas-d'água.
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%"}
+
+**Parâmetros principais:**
+
+* `text`: texto inserido;
+* `gravity`: alinhamento ou região de referência;
+* `location`: ajuste de posição;
+* `size`: tamanho da fonte;
+* `color`: cor do texto.
+
+:::
+
+::::
+
+## `image_annotate()`
+
+\
+
+:::: {.columns}
+
+::: {.column width="48%"}
+
+**Código em R:**
+
+```{r}
+#| echo: true
+#| eval: true
+
+barco <- image_read("imagens_estetica/barco2.jpeg")
+
+barco_modificado <- image_annotate(
+  barco,
+  text = "Paisagem natural",
+  gravity = "south",
+  location = "+0+20",
+  size = 20,
+  color = "white"
+)
+
+```
+
+:::
+
+::: {.column width="4%"}
+:::
+
+::: {.column width="48%" .alinhar-dir}
+
+Imagem modificada com `image_annotate()`.
+
+```{r}
+#| echo: false
+#| eval: true
+
+barco_modificado |> image_scale("x600")
+
+```
+
+:::
+
+::::
